@@ -61,6 +61,50 @@ const courses=[
 {icon:"🔬",name:"Science Discovery",desc:"Explore scientific ideas through clear explanations and activities.",level:"School learners",price:"Free",kind:"free",aud:"kids"},
 {icon:"📈",name:"Career Readiness",desc:"Build workplace skills, interview confidence and career awareness.",level:"Teens & adults",price:"Premium",kind:"premium",aud:"adult"}
 ];
+  const SUPABASE_URL = "https://euvlogbwgljdaljmpqts.supabase.co";
+const SUPABASE_KEY = "sb_publishable_xTR37N3ZvaISW8pPTGL3yQ_I5YvYEqt";
+
+async function loadCourses() {
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/courses?select=uuid,title,description,category,level,price,currency,is_published&is_published=eq.true`,
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Could not load courses");
+    }
+
+    const data = await response.json();
+
+    courses = data.map(c => ({
+      icon: "📚",
+      name: c.title,
+      desc: c.description,
+      level: c.level,
+      price: Number(c.price) === 0
+        ? "Free"
+        : `${c.currency} ${Number(c.price).toFixed(2)}`,
+      kind: Number(c.price) === 0 ? "free" : "premium",
+      aud: ["Mathematics", "Creative Learning", "Science"].includes(c.category)
+        ? "kids"
+        : ["Technology", "Writing", "Career Development"].includes(c.category)
+        ? "adult"
+        : "all"
+    }));
+
+    drawCourses();
+
+  } catch (error) {
+    console.error(error);
+    grid.innerHTML = "<p>Unable to load courses. Please try again later.</p>";
+  }
+}
 const grid=document.getElementById('courseGrid');
 function drawCourses(filter='all'){let list=courses.filter(c=>filter==='all'||filter===c.kind||(filter==='kids'&&c.aud==='kids')||(filter==='adult'&&c.aud==='adult'));grid.innerHTML=list.map(c=>`<article class="card"><div class="course-icon">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p><div class="cardfoot"><span>${c.level}</span><span class="price ${c.kind==='premium'?'premium':''}">${c.price}</span></div><button onclick="courseInfo('${c.name.replace(/'/g,"\\'")}','${c.price}')">View course</button></article>`).join('')}
 function filterCourses(f,b){document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawCourses(f)}
@@ -69,6 +113,6 @@ function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
 function guardianToggle(){let v=document.getElementById('ageGroup').value;document.getElementById('guardianBox').classList.toggle('hidden',v!=='child'&&v!=='teen')}
 function registerDemo(){let n=document.getElementById('fullName').value.trim(),e=document.getElementById('email').value.trim(),c=document.getElementById('country').value.trim(),a=document.getElementById('ageGroup').value;let m=document.getElementById('regMessage');if(!n||!e||!c||!a||!document.getElementById('agree').checked){m.textContent='Please complete all fields and tick the demonstration notice.';return}m.textContent='Welcome, '+n+'! Your learner profile preview is ready. This has not created or stored a real account.'}
 function portalTab(t,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');let c=document.getElementById('portalContent');if(t==='learner')c.innerHTML='<div class="stats"><div class="stat"><strong>9</strong><span>Course pathways</span></div><div class="stat"><strong>2</strong><span>Course types</span></div><div class="stat"><strong>🌍</strong><span>Global access vision</span></div></div><h3>Suggested first steps</h3><div class="lineitem"><span>🗣️ Explore English Language</span><b class="price">Free</b></div><div class="lineitem"><span>🌍 Explore Kiswahili</span><b class="price">Free</b></div><div class="lineitem"><span>💻 Discover Digital & ICT Skills</span><b class="premium">Premium</b></div>';else if(t==='educator')c.innerHTML='<h3>Educator workspace preview</h3><div class="lineitem"><span>📘 Prepare and organise lessons</span><span class="muted">Planned</span></div><div class="lineitem"><span>📝 Create quizzes and assignments</span><span class="muted">Planned</span></div><div class="lineitem"><span>📊 Review learner progress</span><span class="muted">Planned</span></div>';else c.innerHTML='<h3>Platform administration preview</h3><div class="lineitem"><span>👥 Manage learner and guardian accounts</span><span class="muted">Planned</span></div><div class="lineitem"><span>👩‍🏫 Approve educator accounts</span><span class="muted">Planned</span></div><div class="lineitem"><span>💳 Manage course pricing and payments</span><span class="muted">Planned</span></div><div class="lineitem"><span>🌐 Configure international availability</span><span class="muted">Planned</span></div>'}
-drawCourses();portalTab('learner',document.querySelector('.tabs button'));
+loadCourses();portalTab('learner',document.querySelector('.tabs button'));
 </script>
 </body></html>
