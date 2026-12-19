@@ -67,7 +67,7 @@ const SUPABASE_KEY = "sb_publishable_xTR37N3ZvaISW8pPTGL3yQ_I5YvYEqt";
 async function loadCourses() {
   try {
     const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/courses?select=uuid,title,description,category,level,price,currency,is_published&is_published=eq.true`,
+      `${SUPABASE_URL}/rest/v1/courses?select=id,title,description,category,level,price,currency,is_published&is_published=eq.true`,
       {
         headers: {
           apikey: SUPABASE_KEY,
