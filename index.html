@@ -108,7 +108,89 @@ async function loadCourses() {
 const grid=document.getElementById('courseGrid');
 function drawCourses(filter='all'){let list=courses.filter(c=>filter==='all'||filter===c.kind||(filter==='kids'&&c.aud==='kids')||(filter==='adult'&&c.aud==='adult'));grid.innerHTML=list.map(c=>`<article class="card"><div class="course-icon">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p><div class="cardfoot"><span>${c.level}</span><span class="price ${c.kind==='premium'?'premium':''}">${c.price}</span></div><button onclick="courseInfo('${c.name.replace(/'/g,"\\'")}','${c.price}')">View course</button></article>`).join('')}
 function filterCourses(f,b){document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawCourses(f)}
-function courseInfo(n,p){alert(n+'\\n'+p+' course option. Full course content and enrolment will be activated when the learning platform backend is connected.')}
+async function courseInfo(n,p){
+  const course = courses.find(c => c.name === n);
+
+  if (!course) {
+    alert("Course not found.");
+    return;
+  }
+
+  const grid = document.getElementById("courseGrid");
+
+  grid.innerHTML = "<p>Loading course lessons...</p>";
+
+  try {
+    const courseResponse = await fetch(
+      `${SUPABASE_URL}/rest/v1/courses?select=id,title,description,price,currency&title=eq.${encodeURIComponent(n)}`,
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      }
+    );
+
+    if (!courseResponse.ok) {
+      throw new Error(await courseResponse.text());
+    }
+
+    const courseData = await courseResponse.json();
+
+    if (!courseData.length) {
+      throw new Error("Course not found in database.");
+    }
+
+    const courseId = courseData[0].id;
+
+    const lessonResponse = await fetch(
+      `${SUPABASE_URL}/rest/v1/lessons?select=title,content,lesson_order&course_id=eq.${courseId}&order=lesson_order.asc`,
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      }
+    );
+
+    if (!lessonResponse.ok) {
+      throw new Error(await lessonResponse.text());
+    }
+
+    const lessons = await lessonResponse.json();
+
+    grid.innerHTML = `
+      <div class="card" style="grid-column:1/-1">
+        <button class="secondary" onclick="loadCourses()">← Back to courses</button>
+        <h2>${courseData[0].title}</h2>
+        <p>${courseData[0].description || ""}</p>
+        <h3>Course lessons</h3>
+        ${
+          lessons.length
+          ? lessons.map((lesson,i) => `
+            <div class="lineitem">
+              <div>
+                <strong>${i+1}. ${lesson.title}</strong>
+                <p>${lesson.content || ""}</p>
+              </div>
+            </div>
+          `).join("")
+          : "<p>No lessons have been added to this course yet.</p>"
+        }
+      </div>
+    `;
+
+  } catch (error) {
+    console.error(error);
+    grid.innerHTML = `
+      <div class="card" style="grid-column:1/-1">
+        <h3>Unable to open course</h3>
+        <p>${error.message}</p>
+        <button onclick="loadCourses()">Back to courses</button>
+      </div>
+    `;
+  }
+}
 function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
 function guardianToggle(){let v=document.getElementById('ageGroup').value;document.getElementById('guardianBox').classList.toggle('hidden',v!=='child'&&v!=='teen')}
 function registerDemo(){let n=document.getElementById('fullName').value.trim(),e=document.getElementById('email').value.trim(),c=document.getElementById('country').value.trim(),a=document.getElementById('ageGroup').value;let m=document.getElementById('regMessage');if(!n||!e||!c||!a||!document.getElementById('agree').checked){m.textContent='Please complete all fields and tick the demonstration notice.';return}m.textContent='Welcome, '+n+'! Your learner profile preview is ready. This has not created or stored a real account.'}
